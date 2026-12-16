@@ -9,7 +9,9 @@ charge over time.
 - The icon shows the battery level and percentage. It is the accent colour
   while charging and red at 15% or less on battery. Hover for the status
   ("Charging · full in 23 min", "Discharging · 2h 10m left").
-- **Left click** the icon to open a popup above it with:
+- **Left click** the icon for Noctalia's power panel, like the built-in
+  battery widget.
+- **Right click** the icon to open a popup above it with:
   - the level, charging state, time to full/empty and power draw;
   - a graph of the charge (0–100%, vertical) over time (horizontal, oldest on
     the left, "now" on the right);

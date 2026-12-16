@@ -1,6 +1,7 @@
 # Battery button with a charge history graph.
-# Shows the battery level like the built-in widget; left click it for a popup
-# with the charge over the last 24, 12, 6 or 1 hours (buttons under the graph).
+# Shows the battery level like the built-in widget; right click it for a popup
+# with the charge over the last 24, 12, 6 or 1 hours (buttons under the graph),
+# left click it for Noctalia's power panel.
 # The work is done by ~/.local/bin/battery-history, which reads the history
 # UPower already keeps.
 
@@ -18,6 +19,11 @@ description = "Battery button whose popup graphs the charge over the last 24h, 1
 [[widget]]
 id = "button"
 entry = "widget.luau"
+
+# Same as the built-in battery widget, except that right click is onRightClick
+# in widget.luau.
+[widget.actions]
+left = "panel-toggle control-center power"
 
 [[panel]]
 id = "popup"

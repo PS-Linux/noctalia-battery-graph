@@ -1,11 +1,11 @@
 --!nonstrict
--- Bar icon: battery glyph and percentage. Left click opens the history
--- popup above it.
+-- Bar icon: battery glyph and percentage. Right click opens the history
+-- popup above it. Left click is bound in plugin.toml.
 
 local C = require("./common.luau")
 
 -- Clicking the icon while the popup is open also counts as an outside click,
--- which may close it just before onClick runs. Don't reopen it then.
+-- which may close it just before onRightClick runs. Don't reopen it then.
 local REOPEN_GUARD_MS = 250
 -- UPower stores a history point about once a minute at most.
 local POLL_MS = 60000
@@ -59,7 +59,7 @@ function update()
   render()
 end
 
-function onClick()
+function onRightClick()
   local closedAt = noctalia.state.get("popupClosedAt") or 0
   if noctalia.state.get("popupOpen") == true or noctalia.nowMs() - closedAt >= REOPEN_GUARD_MS then
     noctalia.togglePanel(C.POPUP)

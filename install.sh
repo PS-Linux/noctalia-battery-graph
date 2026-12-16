@@ -91,4 +91,4 @@ print(f"bar.{name}.{section}", json.dumps(items))
 ' "$WIDGET_NAME")
 noctalia msg config-set "$BAR_PATH" "$NEW_LIST" >/dev/null
 
-say "Done. Click the battery icon in the bar for the charge history graph."
+say "Done. Right-click the battery icon in the bar for the charge history graph."
