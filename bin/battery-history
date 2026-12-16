@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Battery level and recent charge history, for the Noctalia battery-graph
+# plugin. Reads UPower, which already records the history on its own, so
+# nothing has to run in the background.
+#
+#   battery-history status [hours] [points]
+#       JSON: current level/state/times, plus the charge over the last
+#       <hours> (default 3) resampled to <points> (default 120) evenly
+#       spaced values, oldest first, so it can be drawn directly.
+
+set -euo pipefail
+
+UP=org.freedesktop.UPower
+DEV_IFACE=org.freedesktop.UPower.Device
+
+prop() {
+    busctl --system --json=short get-property "$UP" "$1" "$DEV_IFACE" "$2" | jq -c .data
+}
+
+case ${1-} in
+status)
+    hours=${2:-3}
+    points=${3:-120}
+
+    # First real battery (not a mouse/keyboard), for its history.
+    bat=$(busctl --system --json=short call "$UP" /org/freedesktop/UPower "$UP" EnumerateDevices \
+        | jq -r '.data[0][] | select(test("/battery_BAT|/battery_CMB|/battery_bat"))' | head -n1)
+    if [[ -z $bat ]]; then
+        echo '{"present":false}'
+        exit 0
+    fi
+
+    disp=/org/freedesktop/UPower/devices/DisplayDevice
+    # Ask for a day more than the window so a level that hasn't changed for hours still has a
+    # starting point (UPower only stores changes).
+    hist=$(busctl --system --json=short call "$UP" "$bat" "$DEV_IFACE" GetHistory suu charge "$(( hours * 3600 + 86400 ))" 5000 \
+        | jq -c '.data[0]')
+
+    jq -n -c \
+        --argjson pct "$(prop $disp Percentage)" \
+        --argjson state "$(prop $disp State)" \
+        --argjson tte "$(prop $disp TimeToEmpty)" \
+        --argjson ttf "$(prop $disp TimeToFull)" \
+        --argjson rate "$(prop $disp EnergyRate)" \
+        --argjson hist "$hist" \
+        --argjson now "$(date +%s)" \
+        --argjson hours "$hours" \
+        --argjson points "$points" '
+        # UPower states: 1 charging, 2 discharging, 3 empty, 4 full,
+        # 5 pending charge, 6 pending discharge. 0 = unknown (skip those).
+        def stateName: {"1":"charging","2":"discharging","3":"empty","4":"full",
+                         "5":"not charging","6":"discharging"}[tostring] // "unknown";
+        ($hours * 3600) as $span
+        | ($now - $span) as $start
+        | ($hist | map(select(.[2] != 0)) | map({t: .[0], v: .[1]}) | sort_by(.t)) as $s
+        # Add the current level as the newest sample.
+        | ($s + [{t: $now, v: $pct}]) as $s
+        # Value at time t: linear between the samples around it; before the
+        # first sample there is no data (null).
+        | def at($t):
+            ([$s[] | select(.t <= $t)] | last) as $a
+            | ([$s[] | select(.t >= $t)] | first) as $b
+            | if $a == null then null
+              elif $b == null or $b.t == $a.t then $a.v
+              else $a.v + ($b.v - $a.v) * (($t - $a.t) / ($b.t - $a.t)) end;
+        [range(0; $points) | $start + . * $span / ($points - 1) | at(.)] as $vals
+        # The graph needs a number everywhere: before the first sample, repeat
+        # it, and say from which point the line is real.
+        | ([$vals | to_entries[] | select(.value != null) | .key] | first // $points) as $from
+        | ($vals[$from] // $pct) as $first
+        | {
+            present: true,
+            percentage: ($pct | round),
+            state: ($state | stateName),
+            timeToEmpty: $tte,
+            timeToFull: $ttf,
+            rate: (($rate * 10 | round) / 10),
+            hours: $hours,
+            now: $now,
+            values: [$vals[] | . // $first],
+            dataFrom: $from,
+            # Lowest and highest level in the window, ignoring gaps.
+            min: ([$vals[] | select(. != null)] | min | if . then round else null end),
+            max: ([$vals[] | select(. != null)] | max | if . then round else null end)
+          }'
+    ;;
+*)
+    echo "usage: battery-history status [hours] [points]" >&2
+    exit 2
+    ;;
+esac

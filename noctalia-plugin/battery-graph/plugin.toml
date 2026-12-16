@@ -1,0 +1,33 @@
+# Battery button with a charge history graph.
+# Shows the battery level like the built-in widget; left click it for a popup
+# with the charge over the last 24, 12, 6 or 1 hours (buttons under the graph).
+# The work is done by ~/.local/bin/battery-history, which reads the history
+# UPower already keeps.
+
+id = "ps/battery-graph"
+name = "Battery Graph"
+version = "1.0.0"
+plugin_api = 43
+author = "ps"
+license = "MIT"
+dependencies = ["busctl", "jq", "upower"]
+tags = ["battery", "power"]
+icon = "battery-3"
+description = "Battery button whose popup graphs the charge over the last 24h, 12h, 6h or 1h."
+
+[[widget]]
+id = "button"
+entry = "widget.luau"
+
+[[panel]]
+id = "popup"
+entry = "popup.luau"
+# Attached panels can only align to an end of the bar, not to a widget. The
+# icon sits near the right end, so align there and make the popup wide enough
+# to sit over it.
+width = 380
+height = "content"
+max_height = 420
+placement = "attached"
+position = "bottom_right"
+dismiss_on_outside_click = true
