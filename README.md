@@ -4,6 +4,8 @@ A battery button for the [Noctalia](https://noctalia.dev) bar that shows the
 level like the built-in battery widget, plus a popup with a graph of the
 charge over time.
 
+![The battery popup above the bar's battery icon, graphing the charge over the last hour rising from 61% to 94% while charging, with 24h, 12h, 6h and 1h range buttons](docs/popup.png)
+
 - The icon shows the battery level and percentage. It is the accent colour
   while charging and red at 15% or less on battery. Hover for the status
   ("Charging · full in 23 min", "Discharging · 2h 10m left").
